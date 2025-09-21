@@ -1,0 +1,238 @@
+1. 装饰器：
+	1. @State ： 状态修饰器，修饰变量后变为状态变量，具备响应式特点（数据变化UI变化）
+	2. @Prop ： 父组件向子组件单向传递数据：父组件@State+子组件@Prop
+	3. @Link ： 父组件向子组件双向传递数据：父组件@State+子组件@Link
+	4. @Extend ： 扩展系统组件的样式，如果发现某一类组件有公共样式代码，即可抽取，定义在组件外边，修饰的是函数
+			@Extend(Text/Button) function fnName(){
+				.属性方法()
+				.xxx()
+				.xxx()
+			}
+	
+	5. @Builder ： 如果发现页面中有公共的UI结构、复杂的UI结构代码，就可以抽取到@Builder修饰的函数中
+			@Builder fnName(){
+				//公共公共的UI结构、复杂的UI结构（ListItem的内部结构代码）
+				Button().xxx
+				Text().xxxx
+			}
+		
+		
+	
+	6. @Watch: 监听状态的变化，做某一件事
+		
+		@Watch('watchFn') stateVar:类型 = xxx
+		
+		watchFn(){
+			//做某一件事
+		}
+		
+
+2. 其他知识点
+	1. 字符串与变量拼接
+		1. + : '任务'+this.totalTarget
+		2. 反引号： `任务${this.totalTarget}`   ***  模版字符串
+		 
+			'我的第x号任务，做xx事情'  : a , b
+			+: '我的第'+this.a+'号任务，做'+this.b+'事情'
+			反引号：`我的第${this.a}号任务，做${this.b}事情`
+	
+	2. 如何使用内部变量和函数
+		this
+	
+	3. 如何使用自定义组件
+		TargetInfo({参数名1:参数值1,参数名2:参数值2})
+		TargetList({参数名1:参数值1,参数名2:参数值2})
+		
+		整体流程：
+			1. 定义自定义组件： 创建ets文件 
+					@Component
+					struct TargetInfo
+			2. 默认导出
+					@Component
+					export default struct TargetInfo
+			3. 其他组件使用
+				3.1 默认导入： import TargetInfo from '相对路径'
+				3.2 使用： TargetInfo({参数})
+		补充-按需导入导出：
+			1. 按需导出： export xxx
+			2. 按需导入： import {xxx} from '相对路径'
+	
+	4. margin与padding的用法，及区别
+		margin：外边距、外间距，组件与组件之间的间距 
+		padding：内边距、内间距，组件与内容之间的间距
+		
+		4.1 四个间距同时指定
+			margin(20)
+			
+		4.2 单个间距分别指定
+			margin({
+				方向属性:值
+			})
+			方向属性：left、right、top、bottom
+	
+	5. Progress的用法
+		Progress({
+			value:当前进度,
+			total:总进度,
+			type:ProgressType.Ring
+		})
+	
+	6. 容器组件
+		1. 线性布局容器：Row、Column 
+			一般情况下如果发现某个布局有多块内容那么就使用线性布局
+			如果多块内容是水平排列：Row
+			如果多块内容是竖直排列：Column
+		
+		Column的子项水平对齐方式
+			alignItem(Horizontal.Start/Center/End)
+			
+		线性布局容器：Row、Column的对齐方式：
+			1. 主轴对齐方式：justifyContent
+			2. 侧轴对齐方式：alignItem
+			
+		2. List: 列表组件
+			List(){
+				ForEach(数组,()=>{
+					//确定列表子项布局的回调函数
+					ListItem(){
+						//写子项布局
+					}
+				},()=>{
+					//子项的key的生成器（提升效率，需要唯一）
+					//子项数据id
+				})
+			}
+		
+		
+		3. Stack ： 堆叠组件，多个组件层叠在一起
+		
+3. 动画
+	1. 什么叫做动画
+		短时间内，画面多次变化（每一次变化、画面，就是动画的一帧）
+	
+	2. 属性动画
+		通过动画的形式改变组件的属性
+		
+		2.1 ： animateTo：如果一个页面中多个动画的参数一致
+			1. 状态变量绑定组件属性
+				Column()
+					.rotate({
+						angle:this.rotateValue
+					  })
+			2. 通过动画接口改变状态变量 (一般定义在点击事件中)
+			 animateTo({curve:curves.springMotion(),duration:2000},()=>{
+				  this.rotateValue = this.flag?90:0
+				  this.translateValue = this.flag?100:0
+				  this.opacityValue = this.flag?0.6:1
+			  }) 
+		2.2 ： animation：如果一个页面中多个动画的参数不一致
+			
+			1. 状态变量绑定组件属性
+				Column()
+					.translate({
+						y:this.translateValue  //springMotion
+					  })
+					  .rotate({
+						angle:this.rotateValue //springMotion
+					  })
+					  //2. 直接在组件身上使用动画接口
+						// 组件的接口调用是从下往上执行，animation只会作用于在其之上的属性调用。
+					  .animation({
+						curve:curves.springMotion(),
+					  })
+					  .opacity(this.opacityValue) //responsiveSpringMotion
+						//第三步：组件自身使用动画接口
+					  // 组件的接口调用是从下往上执行，animation只会作用于在其之上的属性调用。
+					  .animation({
+						curve:curves.responsiveSpringMotion(),
+					  })
+					  
+			3. 点击事件中，改变状态变量
+				Button('Click') 
+					.onClick(()=>{ 
+					  this.flag = !this.flag
+					  this.rotateValue = this.flag?90:0
+					  this.translateValue = this.flag?100:0
+					  this.opacityValue = this.flag?0.6:1
+					})
+		
+	
+4. Stage模型进阶
+
+	1. 启动模式
+		1. 单例：singleton
+		2. 多例：multiton
+		3. 指定：specified ： 根据不同的情况，有时是单例，有时是多例
+			1. 通过want传递参数：parameters
+			2. onAcceptWant根据want传递的参数来判断是单例还是多例 ， 根据它返回的内容是否唯一来决定：
+				 //   1. 第一次点击文档1：key为：AbilityInstance_文档1，新启动DocAbility
+				 //   2. 第二次点击文档1：key为：AbilityInstance_文档1，旧DocAbility（单例）
+				 //   2. 第一次点击文档2：key为：AbilityInstance_文档2，新的DocAbility（多例）
+	
+	2. EventHub数据同步 ： 内部机制为事件中心
+		
+		1. 订阅事件： this.context.eventHub.on('事件名',(参数)=>{当前事件被触发后调用})
+						回调函数中的参数是emit传递过来的参数
+		
+		2. 触发事件：this.context.eventHub.emit('事件名',参数)
+		
+		3. 取消订阅：this.context.eventHub.off('事件名')  //取消整个事件
+		
+					 this.context.eventHub.off('事件名',回调函数) //取消这个事件的某个回调
+						这里的回调函数，必须是命名函数
+		
+	
+	
+5. 网络管理&数据管理
+	1. http请求数据
+		0. 添加网络权限：
+			"requestPermissions": [ //module下级
+			  {
+				"name": 'ohos.permission.INTERNET'
+			  }
+			]
+		1. 导入包：import { http } from '@kit.NetworkKit';
+		2. 创建对象：let httpObj = http.createHttp()
+		3. 发起请求：
+			httpObj.request('url',{请求参数对象},(error,data)=>{
+				data.result//获取结果
+				 // 4. 销毁请求对象
+				 httpObj.destroy()
+			})
+	
+	2. axios请求数据(支持Promise)
+		0. 添加网络权限：
+		1. 安装包： ohpm install '@ohos/axios'
+		2. 导入包： import axios from '@ohos/axios'
+		3. 发起get请求
+			axios.get('url')
+				.then((result)=>{
+					result.data//获取结果
+					result.status//响应状态码200，非200
+				})  //请求成功 
+				.catch() //请求失败
+	
+	3. 首选项
+		1. import preferences from '@ohos.data.preferences';
+		2.  preference: preferences.Preferences = preferences.getPreferencesSync(this.context,
+    { name: 'myStore' })
+	
+		3. 存储数据：preference.putSync('key','value')
+		
+		4. 持久化数据：preference.flush()
+		
+		5. 读取数据:：preference.getSync('key','defaultValue')
+	
+	
+	4. 关系型数据库
+		1. 获取rdb实例：let rdb(回调) = relationalStore.getRdbStore
+		2. 执行sql语句（建表语句）：rdb.excuteSql()
+		3. 查询数据：rdb.query(,,(resultSet)=>{
+			resulSet.goToNextRow()//游标到下一行
+			resultSet.getDouble()
+			resultSet.getString()
+		}) 
+		4. 新增数据：rdb.insert()
+	
+
+6. 文件管理&元服务		
